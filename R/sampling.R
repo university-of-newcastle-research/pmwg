@@ -51,6 +51,7 @@
 #' @param n_unique A number representing the number of unique samples to check
 #'   for on each iteration of the sampler (An initial test for the generation
 #'   of the proposal distribution). Only used during the \code{'adapt'} stage.
+#'   The default has been updated to 500 samples.
 #' @param epsilon A value between 0 and 1 that controls the extent to which the
 #'   covariance matrix is scaled when generating particles from the previous
 #'   random effect. The default will be chosen based on the number of random
@@ -61,8 +62,10 @@
 #' @param mix A vector of floats that controls the mixture of different sources
 #'   for particles. The function \code{\link{numbers_from_proportion}} is
 #'   passed this value and includes extra details on what is accepted.
-#' @param pdist_update_n The number of iterations in the sample stage after
-#'   which the proposal distribution will be recomputed.
+#' @param pdist_update_n Deprecated and ignored (since 0.3.0). The proposal
+#'   distribution is now created once, from adapt-stage samples, at the start
+#'   of each sample stage. A warning is given if a value other than \code{NA}
+#'   is supplied.
 #' @return A pmwgs object with the newly generated samples in place.
 #' @examples
 #' library(rtdists)
@@ -75,11 +78,11 @@ run_stage <- function(pmwgs,
                       particles = 100,
                       display_progress = TRUE,
                       n_cores = 1,
-                      n_unique = ifelse(stage == "adapt", 100, NA),
+                      n_unique = ifelse(stage == "adapt", 500, NA),
                       epsilon = NULL,
                       p_accept = .8,
                       mix = NULL,
-                      pdist_update_n = ifelse(stage == "sample", 50, NA)) {
+                      pdist_update_n = NA) {
   # Set defaults for NULL values
   subj_epsilon <- pmwgs$samples$epsilon[, pmwgs$samples$idx]
   if (is.null(subj_epsilon)) {
@@ -92,6 +95,24 @@ run_stage <- function(pmwgs,
     subj_epsilon <- rep(epsilon, pmwgs$n_subjects)
   }
 
+  if (!all(is.na(pdist_update_n))) {
+    warning(
+      "pdist_update_n is deprecated and has no effect. The proposal ",
+      "distribution is created once at the start of the sample stage from ",
+      "adapt samples.",
+      call. = FALSE
+    )
+  }
+  # Adaptation is only tested once i >= n_unique and needs more than n_unique
+  # unique values, so a run with n_unique >= iter can never finish early.
+  if (stage == "adapt" && n_unique >= iter) {
+    stop(
+      "n_unique (", n_unique, ") must be less than iter (", iter, ") in ",
+      "the adapt stage, otherwise adaptation cannot succeed. Increase iter ",
+      "or decrease n_unique.",
+      call. = FALSE
+    )
+  }
   mix <- set_mix(stage, mix)
   # Test passed arguments/defaults for correctness
   do.call(check_run_stage_args, as.list(environment()))
@@ -185,9 +206,14 @@ run_stage <- function(pmwgs,
     # Epsilon tuning. See Garthwaite, P. H., Fan, Y., & Sisson, S. A. (2016).
     if (!is.null(p_accept)) {
       if (j > n0) {
-        acc <-  pmwgs$samples$alpha[1, , j] != pmwgs$samples$alpha[1, , (j - 1)]
-        subj_epsilon <- update_epsilon(subj_epsilon, acc, p_accept, j,
-                                       pmwgs$n_pars, alpha_star)
+        acc <- pmwgs$samples$alpha[1, , j] != pmwgs$samples$alpha[1, , (j - 1)]
+        # Epsilon has no effect in sample stage (from v0.3.0) so do not tune it
+        if (stage != "sample") {
+          subj_epsilon <- update_epsilon(
+            subj_epsilon, acc, p_accept, j,
+            pmwgs$n_pars, alpha_star
+          )
+        }
       }
     }
 
@@ -304,11 +330,15 @@ new_sample <- function(s, data, num_particles, parameters,
   # Density of random effects proposal given population-level distribution.
   lp <- mvtnorm::dmvnorm(x = proposals, mean = mu, sigma = sig2, log = TRUE)
   # Density of proposals given proposal distribution.
-  prop_density <- mvtnorm::dmvnorm(
-    x = proposals,
-    mean = subj_mu,
-    sigma = sig2 * (subj_epsilon^2)
-  )
+  if (mix_proportion[2] != 0) {
+    prop_density <- mvtnorm::dmvnorm(
+      x = proposals,
+      mean = subj_mu,
+      sigma = sig2 * (subj_epsilon^2)
+    )
+  } else {
+    prop_density <- 0
+  }
   # Density of efficient proposals
   if (mix_proportion[3] != 0) {
     eff_density <- mvtnorm::dmvnorm(
@@ -473,7 +503,7 @@ set_epsilon <- function(n_pars, epsilon) {
 set_mix <- function(stage, mix) {
   if (checkmate::test_null(mix)) {
     if (stage == "sample") {
-      mix <- c(0.1, 0.2, 0.7)
+      mix <- c(0.1, 0, 0.9)
     } else {
       mix <- c(0.5, 0.5, 0.0)
     }
@@ -483,6 +513,16 @@ set_mix <- function(stage, mix) {
         paste(mix, collapse = ", ")
       )
     )
+  } else if ((stage == "sample") && (mix[2] > 0)) {
+    warning(
+      "Particles should not be drawn around the current subject random ",
+      "effect in the sample stage. mix[2] has been set to 0 and its weight ",
+      "moved to the efficient proposal (mix[3]). To remove this warning set ",
+      "mix[2] to 0.",
+      call. = FALSE
+    )
+    mix[3] <- mix[3] + mix[2]
+    mix[2] <- 0
   }
   mix
 }
@@ -505,10 +545,7 @@ set_proposal <- function(i, stage, pmwgs, pdist_update_n) {
   if (stage != "sample") {
     return(list())
   }
-  if (is.na(i %% pdist_update_n) && (i != 1)) {
-    return(list())
-  }
-  if ((i != 1) && ((i %% pdist_update_n) != 0)) {
+  if (i != 1) {
     return(list())
   }
 
@@ -584,11 +621,7 @@ check_run_stage_args <- function(pmwgs,
   assert_double(mix, lower = 0.0, upper = 1.0, len = 3, add = asserts)
   assert_true(all.equal(sum(mix), 1), add = asserts)
 
-  if (stage == "sample") {
-    assert_count(pdist_update_n, positive = TRUE, add = asserts)
-  } else {
-    assert_scalar_na(pdist_update_n, add = asserts)
-  }
+  # pdist_update_n is deprecated (0.3.0) and ignored, see run_stage.
 }
 
 

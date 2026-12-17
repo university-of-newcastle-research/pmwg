@@ -129,6 +129,10 @@ sampler <- run_stage(sampler, stage = "adapt")
 sampler <- run_stage(sampler, stage = "sample")
 ```
 
+The adaptation stage runs until there are enough unique random effects for each subject (500 by default, set with `n_unique`) to build the proposal distribution. If it ends without adapting you will get a warning; run the adaptation stage again before sampling.
+
+In the sampling stage, particles come from two sources: the group-level distribution and the efficient proposal distribution built from the adaptation samples. The default mix is 10% group-level and 90% efficient (`mix = c(0.1, 0, 0.9)`). The efficient proposal is built once at the start of the sampling stage and is not updated while sampling, which keeps the samples from this stage valid draws from the posterior. For the same reason, particles are never drawn around the subject's current random effect in this stage. If you pass a `mix` with a non-zero second element, it is set to zero and its weight moves to the efficient proposal, with a warning. The `pdist_update_n` argument is no longer used.
+
 The `run_stage` command can also be passed other arguments such as `iter` for number of iterations, `particles` for number of particles among others and more. For a full list see [the description in the PMwG Tutorial Book](https://university-of-newcastle-research.github.io/samplerDoc/pmwg-sampler-and-signal-detection-theory.html#run-sdtsampler).
 
 # References

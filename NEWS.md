@@ -1,4 +1,28 @@
-# pmwg (development version)
+# pmwg 0.3.0
+
+The sample stage was using two things that could bias the posterior samples. One was refitting the efficient proposal distribution from the sampling stage history. The other was drawing particles centred on each subject's current random effect. This release turns both off. Sampling may be somewhat less efficient as a result.
+
+## Sample stage
+
+* The efficient proposal distribution is built once at the start of each sample run from adapt-stage samples only, and isn't updated during sampling.
+* Running the sample stage multiple times no longer refits it using earlier sample-stage draws.
+* No particles are drawn around the subject's current random effect. The default mix changes from `c(0.1, 0.2, 0.7)` to `c(0.1, 0, 0.9)`. If a user gives a non-zero `mix[2]` it is set to 0 and its weight moves to `mix[3]`, with a warning.
+* Epsilon is no longer tuned in the sample stage, since it has no effect there.
+* Subject-local proposal density is skipped when weight is 0, removing a possible NaN crash if epsilon is very small.
+
+## Adapt stage
+* Default `n_unique` rises from 100 to 5000, so the proposal distribution is drawn from more samples.
+* `run_stage()` now stops with an error when `n_unique >= iter`, because adaptation cannot succeed.
+
+## API
+
+* The `run_stage()` argument `pdist_update_n` is deprecated. It is accepted but ignored, with a warning if it is set manually. A valid way of updating the proposal during sampling may return later under a new argument name.
+
+## Packaging, testing and documentation
+
+* New `testthat` tests for additions in pmwg 0.3.0
+* The vignette now explains the adapt and sample stages
+* `NEWS.md` will now ship with the package.
 
 # pmwg 0.2.7
 

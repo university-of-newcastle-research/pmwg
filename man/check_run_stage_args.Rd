@@ -42,7 +42,8 @@ machines.}
 
 \item{n_unique}{A number representing the number of unique samples to check
 for on each iteration of the sampler (An initial test for the generation
-of the proposal distribution). Only used during the \code{'adapt'} stage.}
+of the proposal distribution). Only used during the \code{'adapt'} stage.
+The default has been updated to 500 samples.}
 
 \item{epsilon}{A value between 0 and 1 that controls the extent to which the
 covariance matrix is scaled when generating particles from the previous
@@ -57,8 +58,10 @@ is set at 0.8.}
 for particles. The function \code{\link{numbers_from_proportion}} is
 passed this value and includes extra details on what is accepted.}
 
-\item{pdist_update_n}{The number of iterations in the sample stage after
-which the proposal distribution will be recomputed.}
+\item{pdist_update_n}{Deprecated and ignored (since 0.3.0). The proposal
+distribution is now created once, from adapt-stage samples, at the start
+of each sample stage. A warning is given if a value other than \code{NA}
+is supplied.}
 }
 \description{
 Takes the arguments to run_stage and checks them for completeness and

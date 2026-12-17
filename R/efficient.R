@@ -43,7 +43,7 @@ create_efficient <- function(x) {
   for (s in 1:x$n_subjects) {
     cparms <- conditional_parms(
       s,
-      extract_samples(x)
+      extract_samples(x, stage = "adapt")
     )
     proposal_means[, s] <- cparms$cmeans
     proposal_sigmas[, , s] <- cparms$cvars
