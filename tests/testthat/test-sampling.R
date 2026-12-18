@@ -129,21 +129,43 @@ test_that("run_stage default n_unique for adapt is 500", {
   expect_true(is.na(formals(run_stage)$pdist_update_n))
 })
 
-test_that("run_stage adapt: n_unique must be less than iter", {
+test_that("n_adapt_samples counts stored adapt samples", {
   s <- make_sampler()
-  expect_error(
-    run_stage(s, "adapt", iter = 100, display_progress = FALSE),
-    "n_unique \\(500\\) must be less than iter \\(100\\)"
+  expect_equal(n_adapt_samples(s), 61)
+})
+
+test_that("run_stage adapt: warns when total adapt samples <= n_unique", {
+  s <- make_sampler() # already holds 61 adapt samples
+  # 61 existing + 5 requested = 66 <= 500
+  expect_warning(
+    suppressMessages(capture.output(
+      run_stage(s, "adapt", iter = 5, particles = 10,
+                display_progress = FALSE)
+    )),
+    "total number of adapt samples \\(66: 5 requested plus 61 existing\\)"
   )
-  expect_error(
-    run_stage(s, "adapt", iter = 50, n_unique = 50, display_progress = FALSE),
-    "must be less than iter"
+  # Boundary: 61 + 5 == 66 is still not enough (need > n_unique unique).
+  expect_warning(
+    suppressMessages(capture.output(
+      run_stage(s, "adapt", iter = 5, n_unique = 66, particles = 10,
+                display_progress = FALSE)
+    )),
+    "adaptation cannot succeed"
   )
-  # A valid combination gets past the check and runs.
-  suppressMessages(capture.output(
-    out <- run_stage(s, "adapt", iter = 5, n_unique = 4, particles = 10,
-                     display_progress = FALSE)
-  ))
+  # Existing adapt samples count: iter < n_unique but total > n_unique.
+  expect_no_warning(
+    suppressMessages(capture.output(
+      out <- run_stage(s, "adapt", iter = 5, n_unique = 60, particles = 10,
+                       display_progress = FALSE)
+    ))
+  )
   expect_true(is.pmwgs(out))
-  expect_gt(out$samples$idx, s$samples$idx)
+})
+
+test_that("test_sampler_adapted gates on total adapt samples, not iteration", {
+  s <- make_sampler() # 61 adapt samples, all unique for every subject
+  # i = 1 but 61 adapt samples already exist, so adaptation is tested.
+  expect_equal(test_sampler_adapted(s, n_unique = 50, i = 1)[[1]], "success")
+  # Not enough adapt samples in total: skip the test.
+  expect_equal(test_sampler_adapted(s, n_unique = 61, i = 1), "continue")
 })

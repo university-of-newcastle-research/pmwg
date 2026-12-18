@@ -103,16 +103,9 @@ run_stage <- function(pmwgs,
       call. = FALSE
     )
   }
-  # Adaptation is only tested once i >= n_unique and needs more than n_unique
-  # unique values, so a run with n_unique >= iter can never finish early.
-  if (stage == "adapt" && n_unique >= iter) {
-    stop(
-      "n_unique (", n_unique, ") must be less than iter (", iter, ") in ",
-      "the adapt stage, otherwise adaptation cannot succeed. Increase iter ",
-      "or decrease n_unique.",
-      call. = FALSE
-    )
-  }
+  if (stage == "adapt") warn_adapt_too_short(pmwgs, iter, n_unique)
+  # Note: no new local variables above check_run_stage_args, which is passed
+  # the whole environment.
   mix <- set_mix(stage, mix)
   # Test passed arguments/defaults for correctness
   do.call(check_run_stage_args, as.list(environment()))
@@ -525,6 +518,35 @@ set_mix <- function(stage, mix) {
     mix[2] <- 0
   }
   mix
+}
+
+
+#' Warn if an adapt run cannot reach n_unique unique samples
+#'
+#' Adaptation needs more than \code{n_unique} unique values across all
+#' adapt-stage samples (from earlier adapt runs and this one). This check warns
+#' if the total number of adapt samples after this run cannot exceed
+#' \code{n_unique}.
+#'
+#' @param pmwgs The pmwgs object
+#' @param iter The number of iterations requested for this adapt run
+#' @param n_unique The number of unique samples required
+#'
+#' @return \code{NULL}, invisibly. Called for its warning.
+#' @keywords internal
+warn_adapt_too_short <- function(pmwgs, iter, n_unique) {
+  n_existing <- n_adapt_samples(pmwgs)
+  n_total <- n_existing + iter
+  if (n_total <= n_unique) {
+    warning(
+      "n_unique (", n_unique, ") is not less than the total number of ",
+      "adapt samples (", n_total, ": ", iter, " requested plus ",
+      n_existing, " existing), so adaptation cannot succeed in this run. ",
+      "Increase iter or decrease n_unique.",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
 }
 
 

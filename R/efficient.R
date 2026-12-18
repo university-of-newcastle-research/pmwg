@@ -112,7 +112,8 @@ conditional_parms <- function(s, samples) {
 test_sampler_adapted <- function(pmwgs, n_unique, i) {
   fail_msg <- "values used in failed attempt to create proposal distribution"
   succ_msg <- "iterations before successful adaptation"
-  if (i < n_unique) {
+  # Count all adapt samples (including earlier adapt runs), not just this run.
+  if (n_adapt_samples(pmwgs) <= n_unique) {
     return("continue")
   }
   test_samples <- extract_samples(pmwgs, stage = "adapt")
@@ -132,6 +133,21 @@ test_sampler_adapted <- function(pmwgs, n_unique, i) {
     }
   }
   return(list("continue"))
+}
+
+
+#' Count the adapt-stage samples stored in a sampler
+#'
+#' @param pmwgs The pmwgs object
+#'
+#' @return The number of stored samples labelled \code{"adapt"}
+#' @keywords internal
+n_adapt_samples <- function(pmwgs) {
+  idx <- pmwgs$samples$idx
+  if (is.null(idx)) {
+    return(0L)
+  }
+  sum(pmwgs$samples$stage[seq_len(idx)] == "adapt")
 }
 
 
