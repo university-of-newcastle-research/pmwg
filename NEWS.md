@@ -1,4 +1,4 @@
-# pmwg 0.3.0
+# pmwg 0.3.1
 
 The sample stage was using two things that could bias the posterior samples. One was refitting the efficient proposal distribution from the sampling stage history. The other was drawing particles centred on each subject's current random effect. This release turns both off. Sampling may be somewhat less efficient as a result.
 
@@ -11,8 +11,10 @@ The sample stage was using two things that could bias the posterior samples. One
 * Subject-local proposal density is skipped when weight is 0, removing a possible NaN crash if epsilon is very small.
 
 ## Adapt stage
-* Default `n_unique` rises from 100 to 5000, so the proposal distribution is drawn from more samples.
-* `run_stage()` now stops with an error when `n_unique >= iter`, because adaptation cannot succeed.
+
+* Default `n_unique` rises from 100 to 500, so the proposal distribution is drawn from more samples.
+* `run_stage()` now raises a warning when `n_unique >= (iter + pre-existing adapt samples)`, because adaptation cannot succeed.
+- This means repeated short runs of an adapt `run_stage()` now add up towards `n_unique`
 
 ## API
 
@@ -20,9 +22,10 @@ The sample stage was using two things that could bias the posterior samples. One
 
 ## Packaging, testing and documentation
 
-* New `testthat` tests for additions in pmwg 0.3.0
+* New `testthat` tests for additions in pmwg 0.3.1
 * The vignette now explains the adapt and sample stages
 * `NEWS.md` will now ship with the package.
+* Updated the source URL for the Forstmann et al. (2008) paper in the `forstmann` and `sampled_forstmann` documentation.
 
 # pmwg 0.2.7
 
