@@ -1,3 +1,5 @@
+# pmwg (development version)
+
 # pmwg 0.3.1
 
 The sample stage was using two things that could bias the posterior samples. One was refitting the efficient proposal distribution from the sampling stage history. The other was drawing particles centred on each subject's current random effect. This release turns both off. Sampling may be somewhat less efficient as a result.
