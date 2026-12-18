@@ -23,7 +23,7 @@ specific structure and elements, as outlined below.
 }
 }
 \source{
-\url{https://www.pnas.org/doi/10.1073/pnas.0805903105}
+\doi{10.1073/pnas.0805903105}
 }
 \usage{
 sampled_forstmann

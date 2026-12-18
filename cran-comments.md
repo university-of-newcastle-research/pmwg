@@ -1,32 +1,19 @@
 ## R CMD check results
 
- checking CRAN incoming feasibility ... [7s/32s] NOTE
- Maintainer: ‘Gavin Cooper <gavin@gavincooper.net>’
- 
- Found the following (possibly) invalid URLs:
-   URL: https://www.pnas.org/content/105/45/17538
-     From: man/forstmann.Rd
-           man/sampled_forstmann.Rd
-     Status: 403
-     Message: Forbidden
-
-0 errors ✔ | 0 warnings ✔ | 1 note ✖
-
-
-The pnas reference site appears to be blocking automated webcrawler requests, as
-various canonical links attempted lead to the same error and all links tried
-manually through a browser successfully open the article website.
+0 errors ✔ | 0 warnings ✔ | 0 notes ✔
 
 ## Test environments
-* Ubuntu Ubuntu 20.04.6 LTS (local system), R version 4.3.1 (2023-06-16)
-* R-hub (rhub::check_for_cran()): Windows Server 2022, R-devel, 64 bit
-* R-hub (rhub::check_for_cran()): Ubuntu Linux 20.04.1 LTS, R-release, GCC
-* R-hub (rhub::check_for_cran()): Fedora Linux, R-devel, clang, gfortran
+* Ubuntu Ubuntu 24.04.5 LTS (local system), R version 4.5.1 (2025-06-13)
+* Win-builder: Windows Server 2022 x64 (build 20348), R Under development (unstable) (2026-12-17 r91109 ucrt)
 
 ## dependency results
 
-There are 0 reverse dependencies.
+There is 1 reverse dependency (`lasars`). See below for revdepcheck results
 
-Some dependencies have been removed (summary see below)
+### `revdepcheck` results
 
-MCMCpack
+We checked 1 reverse dependencies, comparing R CMD check results across CRAN and dev versions of this package.
+
+ * We saw 0 new problems
+ * We failed to check 0 packages
+

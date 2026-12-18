@@ -22,7 +22,7 @@
 #'   \item{stim}{Factor with 2 levels for Left and Right trials}
 #'   \item{resp}{Factor with 2 levels for Left and Right responses}
 #' }
-#' @source \url{https://www.pnas.org/doi/10.1073/pnas.0805903105}
+#' @source \doi{10.1073/pnas.0805903105}
 "forstmann"
 
 #' A sampled object of a model of the Forstmann dataset
@@ -72,5 +72,5 @@
 #'   \item{samples}{A list with defined structure containing the samples, see
 #'     the Samples Element section for more detail}
 #' }
-#' @source \url{https://www.pnas.org/doi/10.1073/pnas.0805903105}
+#' @source \doi{10.1073/pnas.0805903105}
 "sampled_forstmann"

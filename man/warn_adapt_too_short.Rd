@@ -18,7 +18,8 @@ warn_adapt_too_short(pmwgs, iter, n_unique)
 }
 \description{
 Adaptation needs more than \code{n_unique} unique values across all
-adapt-stage samples (earlier adapt runs plus this one). Warns if the total
-number of adapt samples after this run cannot exceed \code{n_unique}.
+adapt-stage samples (from earlier adapt runs and this one). This check warns
+if the total number of adapt samples after this run cannot exceed
+\code{n_unique}.
 }
 \keyword{internal}
